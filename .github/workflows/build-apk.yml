@@ -15,7 +15,7 @@ jobs:
         run: |
           F=$(find . -name capacitor.config.json -not -path "*/node_modules/*" | head -1)
           if [ -z "$F" ]; then
-            Z=$(ls MP-Bundle-APK*.zip 2>/dev/null | head -1)
+            Z=$(ls MP-Bundle-APK*.zip 2>/dev/null | sort -V | tail -1)
             if [ -z "$Z" ]; then echo "ERROR: project files இல்லை, ZIP-உம் இல்லை"; ls -la; exit 1; fi
             echo "Unzipping $Z"
             mkdir -p _proj && unzip -q "$Z" -d _proj
