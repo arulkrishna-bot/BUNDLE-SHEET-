@@ -11,6 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Find project folder
+        run: |
+          F=$(find . -name capacitor.config.json -not -path "*/node_modules/*" | head -1)
+          if [ -z "$F" ]; then echo "capacitor.config.json கிடைக்கவில்லை - files upload ஆகவில்லை"; ls -R | head -50; exit 1; fi
+          D=$(dirname "$F")
+          echo "PROJ=$D" >> $GITHUB_ENV
+          echo "Project folder: $D"
+          ls -la "$D"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -21,32 +30,38 @@ jobs:
           java-version: 17
 
       - name: Install npm packages
+        working-directory: ${{ env.PROJ }}
         run: npm install
 
       - name: Copy web app
+        working-directory: ${{ env.PROJ }}
         run: |
           mkdir -p www
           cp app/index.html www/index.html
           cp node_modules/@zxing/library/umd/index.min.js www/zxing.js
 
       - name: Create Android project
+        working-directory: ${{ env.PROJ }}
         run: npx cap add android
 
       - name: Patch Android project
+        working-directory: ${{ env.PROJ }}
         run: node scripts/patch-android.js
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
 
       - name: Sync Capacitor
+        working-directory: ${{ env.PROJ }}
         run: npx cap sync android
 
       - name: Use fixed signing key
+        working-directory: ${{ env.PROJ }}
         run: |
           mkdir -p ~/.android
           cp mp.keystore ~/.android/debug.keystore
 
       - name: Build APK
-        working-directory: android
+        working-directory: ${{ env.PROJ }}/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -55,5 +70,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MP-Bundle-Sheet-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJ }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
